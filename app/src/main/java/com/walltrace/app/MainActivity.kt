@@ -15,9 +15,11 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import android.view.TextureView
 import com.google.ar.core.ArCoreApk
 import com.google.ar.core.Config
 import com.google.ar.core.Session
@@ -41,6 +43,11 @@ class MainActivity : Activity() {
     private var installRequested = false
     private var permissionRequested = false
     private var state: UiState? = null
+    private var fallbackEnabled = false
+    private var fallbackLocked = false
+    private var fallbackBitmap: Bitmap? = null
+    private var fallbackPicture = PictureState()
+    private lateinit var fallbackCamera: FallbackCamera
     private val projectPrefs by lazy { getSharedPreferences(PROJECT_PREFS, MODE_PRIVATE) }
 
     private fun <T : View> view(id: Int): T = findViewById(id)
@@ -78,14 +85,38 @@ class MainActivity : Activity() {
                 onPinchTwist = { scale, degrees -> edit { it.scaled(scale).rotated(degrees) } },
             ),
         )
+        fallbackCamera = FallbackCamera(this, view(R.id.fallback_camera)) {
+            runOnUiThread { toast(R.string.camera_unavailable) }
+        }
+        view<View>(R.id.fallback_touch).setOnTouchListener(
+            TouchController(
+                onTap = { _, _ -> if (fallbackBitmap != null) renderFallbackPicture() },
+                onDrag = { a, b, c, d ->
+                    if (!fallbackLocked) updateFallback { it.moved((c - a) / FALLBACK_PX_PER_METRE, -(d - b) / FALLBACK_PX_PER_METRE) }
+                },
+                onPinchTwist = { scale, degrees ->
+                    if (!fallbackLocked) updateFallback { it.scaled(scale).rotated(degrees) }
+                },
+            ),
+        )
         bindControls()
         updateProjectButtons()
     }
 
     private fun onGl(action: ArController.() -> Unit) = glView.queueEvent { ar.action() }
 
-    private fun edit(allowedWhenLocked: Boolean = false, change: (PictureState) -> PictureState) =
-        onGl { edit(allowedWhenLocked, change) }
+    private fun edit(allowedWhenLocked: Boolean = false, change: (PictureState) -> PictureState) {
+        if (fallbackEnabled) {
+            if (!fallbackLocked || allowedWhenLocked) updateFallback(change)
+        } else onGl { edit(allowedWhenLocked, change) }
+    }
+
+    private fun updateFallback(change: (PictureState) -> PictureState) {
+        fallbackPicture = change(fallbackPicture)
+        renderFallbackPicture()
+        state = fallbackUiState()
+        updateProjectButtons()
+    }
 
     private fun click(id: Int, action: () -> Unit) = view<View>(id).setOnClickListener { action() }
 
@@ -96,9 +127,18 @@ class MainActivity : Activity() {
                 .setType("image/*")
             startActivityForResult(intent, REQUEST_IMAGE)
         }
-        click(R.id.place) { onGl { placeAtCenter() } }
+        click(R.id.place) {
+            if (fallbackEnabled) {
+                if (fallbackBitmap != null) toast(R.string.manual_mode_ready)
+            } else onGl { placeAtCenter() }
+        }
         click(R.id.lock) {
-            if (state?.locked == true) onGl { unlock() } else onGl { lock() }
+            if (fallbackEnabled) {
+                fallbackLocked = !fallbackLocked
+                state = fallbackUiState()
+                renderFallbackPicture()
+                renderFallbackControls()
+            } else if (state?.locked == true) onGl { unlock() } else onGl { lock() }
         }
         click(R.id.tools) {
             val panel = view<View>(R.id.panel)
@@ -131,14 +171,25 @@ class MainActivity : Activity() {
                 p.copy(gridCell = next, gridVisible = true)
             }
         }
-        click(R.id.reset) { onGl { reset() } }
-        click(R.id.remove) { onGl { removeFromWall() } }
+        click(R.id.reset) {
+            if (fallbackEnabled) {
+                fallbackBitmap?.let { fallbackPicture = PictureState.forImage(it.width, it.height) }
+                renderFallbackPicture()
+                renderFallbackControls()
+            } else onGl { reset() }
+        }
+        click(R.id.remove) {
+            if (fallbackEnabled) {
+                fallbackPicture = fallbackPicture.copy(offsetX = 0f, offsetY = 0f, rollDegrees = 0f)
+                renderFallbackPicture()
+            } else onGl { removeFromWall() }
+        }
         click(R.id.save_project) { saveProject() }
         click(R.id.load_project) { loadProject() }
     }
 
     private fun applySize() {
-        val current = state?.picture ?: return
+        val current = if (fallbackEnabled) fallbackPicture else state?.picture ?: return
         val widthField = view<EditText>(R.id.width_cm)
         val heightField = view<EditText>(R.id.height_cm)
         val w = parseNumber(widthField.text.toString())?.div(100f)
@@ -250,8 +301,18 @@ class MainActivity : Activity() {
                 FileOutputStream(File(filesDir, PROJECT_IMAGE)).use { out ->
                     rgba.compress(Bitmap.CompressFormat.PNG, 100, out)
                 }
-                onGl { setImage(rgba) }
-                runOnUiThread { updateProjectButtons() }
+                if (fallbackEnabled) {
+                    fallbackBitmap = rgba
+                    fallbackPicture = PictureState.forImage(rgba.width, rgba.height)
+                    runOnUiThread {
+                        renderFallbackPicture()
+                        renderFallbackControls()
+                        updateProjectButtons()
+                    }
+                } else {
+                    onGl { setImage(rgba) }
+                    runOnUiThread { updateProjectButtons() }
+                }
             } catch (e: Exception) {
                 Log.e("WallTrace", "image load failed", e)
                 runOnUiThread { toast(R.string.image_failed) }
@@ -260,7 +321,7 @@ class MainActivity : Activity() {
     }
 
     private fun saveProject() {
-        val current = state ?: return
+        val current = if (fallbackEnabled) fallbackUiState() else state ?: return
         if (!current.hasImage) {
             toast(R.string.need_image)
             return
@@ -317,9 +378,16 @@ class MainActivity : Activity() {
             gridVisible = projectPrefs.getBoolean("gridVisible", false),
             gridCell = projectPrefs.getFloat("gridCell", 0.1f),
         )
-        onGl {
-            setImage(bitmap)
-            applyPictureState(restored)
+        if (fallbackEnabled) {
+            fallbackBitmap = bitmap
+            fallbackPicture = restored
+            renderFallbackPicture()
+            renderFallbackControls()
+        } else {
+            onGl {
+                setImage(bitmap)
+                applyPictureState(restored)
+            }
         }
         toast(R.string.project_loaded)
     }
@@ -333,6 +401,68 @@ class MainActivity : Activity() {
         view<View>(R.id.load_project).isEnabled = projectPrefs.getBoolean("hasProject", false) && File(filesDir, PROJECT_IMAGE).exists()
     }
 
+    private fun fallbackUiState() = UiState(
+        if (fallbackLocked) Stage.LOCKED else if (fallbackBitmap == null) Stage.NEED_IMAGE else Stage.ADJUSTING,
+        fallbackPicture,
+        fallbackBitmap != null,
+        fallbackBitmap != null,
+        fallbackLocked,
+        -1,
+        null,
+    )
+
+    private fun renderFallbackPicture() {
+        if (!::glView.isInitialized) return
+        val image = view<ImageView>(R.id.fallback_picture)
+        val bitmap = fallbackBitmap
+        if (bitmap == null) {
+            image.visibility = View.GONE
+            return
+        }
+        val width = (fallbackPicture.width * FALLBACK_PX_PER_METRE).toInt().coerceAtLeast(40)
+        val height = (fallbackPicture.height * FALLBACK_PX_PER_METRE).toInt().coerceAtLeast(40)
+        image.layoutParams = android.widget.FrameLayout.LayoutParams(width, height).apply {
+            gravity = android.view.Gravity.CENTER
+        }
+        image.setImageBitmap(bitmap)
+        image.scaleType = ImageView.ScaleType.FIT_CENTER
+        image.alpha = fallbackPicture.opacity.coerceIn(0f, 1f)
+        image.rotation = fallbackPicture.rollDegrees
+        image.scaleX = if (fallbackPicture.flipH) -1f else 1f
+        image.scaleY = if (fallbackPicture.flipV) -1f else 1f
+        image.translationX = fallbackPicture.offsetX * FALLBACK_PX_PER_METRE
+        image.translationY = -fallbackPicture.offsetY * FALLBACK_PX_PER_METRE
+        image.visibility = View.VISIBLE
+    }
+
+    private fun renderFallbackControls() {
+        state = fallbackUiState()
+        view<TextView>(R.id.status).setText(
+            if (fallbackLocked) R.string.manual_mode_locked else R.string.manual_mode_ready,
+        )
+        view<Button>(R.id.place).isEnabled = fallbackBitmap != null
+        view<Button>(R.id.lock).isEnabled = fallbackBitmap != null
+        view<Button>(R.id.lock).setText(if (fallbackLocked) R.string.unlock else R.string.lock)
+        val canEdit = fallbackBitmap != null && !fallbackLocked
+        for (id in GEOMETRY_CONTROLS) view<View>(id).isEnabled = canEdit
+        for (id in listOf(R.id.opacity, R.id.grid, R.id.grid_cell)) view<View>(id).isEnabled = fallbackBitmap != null
+        view<View>(R.id.remove).isEnabled = fallbackBitmap != null && !fallbackLocked
+        view<SeekBar>(R.id.opacity).progress = (fallbackPicture.opacity * 100).toInt()
+        view<Button>(R.id.grid_cell).text = getString(R.string.grid_cell, (fallbackPicture.gridCell * 100).toInt())
+        view<EditText>(R.id.width_cm).setText(cm(fallbackPicture.width))
+        view<EditText>(R.id.height_cm).setText(cm(fallbackPicture.height))
+    }
+
+    private fun activateFallback() {
+        if (fallbackEnabled) return
+        fallbackEnabled = true
+        glView.visibility = View.GONE
+        view<View>(R.id.fallback_camera).visibility = View.VISIBLE
+        view<View>(R.id.fallback_touch).visibility = View.VISIBLE
+        fallbackCamera.start()
+        renderFallbackControls()
+    }
+
     override fun onResume() {
         super.onResume()
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
@@ -344,8 +474,17 @@ class MainActivity : Activity() {
             }
             return
         }
+        if (fallbackEnabled) {
+            fallbackCamera.start()
+            return
+        }
         try {
             if (session == null) {
+                val availability = ArCoreApk.getInstance().checkAvailability(this)
+                if (availability == ArCoreApk.Availability.UNSUPPORTED_DEVICE_NOT_CAPABLE) {
+                    activateFallback()
+                    return
+                }
                 if (ArCoreApk.getInstance().requestInstall(this, !installRequested) ==
                     ArCoreApk.InstallStatus.INSTALL_REQUESTED
                 ) {
@@ -363,7 +502,7 @@ class MainActivity : Activity() {
             session?.resume()
         } catch (e: UnavailableException) {
             Log.e("WallTrace", "ARCore unavailable", e)
-            view<TextView>(R.id.status).setText(R.string.arcore_unavailable)
+            activateFallback()
             return
         } catch (e: CameraNotAvailableException) {
             Log.e("WallTrace", "camera unavailable", e)
@@ -376,6 +515,10 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        if (fallbackEnabled) {
+            fallbackCamera.stop()
+            return
+        }
         // Stop rendering before pausing the session so update() is never called on a paused session.
         glView.onPause()
         ar.session = null
@@ -383,6 +526,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        fallbackCamera.stop()
         session?.close()
         session = null
         super.onDestroy()
@@ -398,6 +542,7 @@ class MainActivity : Activity() {
         const val STEP = 0.01f
         const val PROJECT_PREFS = "walltrace_project"
         const val PROJECT_IMAGE = "walltrace_project.png"
+        const val FALLBACK_PX_PER_METRE = 300f
         val GRID_CELLS = listOf(0.05f, 0.1f, 0.2f, 0.5f)
         val GEOMETRY_CONTROLS = listOf(
             R.id.width_cm, R.id.height_cm, R.id.keep_aspect, R.id.apply_size,

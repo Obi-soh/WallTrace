@@ -8,6 +8,27 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"/>
 
+<TextureView
+    android:id="@+id/fallback_camera"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:visibility="gone" />
+
+<ImageView
+    android:id="@+id/fallback_picture"
+    android:layout_width="1dp"
+    android:layout_height="1dp"
+    android:visibility="gone"
+    android:scaleType="fitCenter"
+    android:contentDescription="@string/fallback_picture_description" />
+
+<View
+    android:id="@+id/fallback_touch"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:visibility="gone"
+    android:clickable="true" />
+
 <LinearLayout
     android:id="@+id/overlay"
     android:focusableInTouchMode="true"

@@ -44,4 +44,7 @@
     <string name="no_saved_project">No saved project</string>
     <string name="save_failed">Could not save the project</string>
     <string name="load_failed">Could not load the project</string>
+    <string name="fallback_picture_description">Image over camera preview</string>
+    <string name="manual_mode_ready">Manual mode: move the image over the camera</string>
+    <string name="manual_mode_locked">Manual mode: image locked</string>
 </resources>

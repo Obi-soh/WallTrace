@@ -44,4 +44,7 @@
     <string name="no_saved_project">لا يوجد مشروع محفوظ</string>
     <string name="save_failed">تعذر حفظ المشروع</string>
     <string name="load_failed">تعذر استعادة المشروع</string>
+    <string name="fallback_picture_description">الصورة فوق بث الكاميرا</string>
+    <string name="manual_mode_ready">الوضع اليدوي: حرّك الصورة فوق الكاميرا</string>
+    <string name="manual_mode_locked">الوضع اليدوي: الصورة مثبتة</string>
 </resources>
