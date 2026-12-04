@@ -37,4 +37,11 @@
     <string name="need_camera">يلزم إذن الكاميرا. فعّله من إعدادات التطبيق</string>
     <string name="arcore_unavailable">خدمات ARCore غير متاحة على هذا الجهاز</string>
     <string name="image_failed">تعذر فتح الصورة</string>
+    <string name="save_project">حفظ المشروع</string>
+    <string name="load_project">استعادة المشروع</string>
+    <string name="project_saved">تم حفظ المشروع على هذا الجهاز</string>
+    <string name="project_loaded">تمت الاستعادة؛ ضع الصورة على الجدار من جديد</string>
+    <string name="no_saved_project">لا يوجد مشروع محفوظ</string>
+    <string name="save_failed">تعذر حفظ المشروع</string>
+    <string name="load_failed">تعذر استعادة المشروع</string>
 </resources>

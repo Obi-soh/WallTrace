@@ -65,6 +65,7 @@ class ArController(
     private var anchor: Anchor? = null
     private var anchorPlane: Plane? = null
     private var locked = false
+    private var restoreOffsetOnPlacement = false
     private var pendingPlacement: Pair<Float, Float>? = null
 
     private val projection = FloatArray(16)
@@ -81,6 +82,14 @@ class ArController(
         bitmap = image
         textureDirty = true
         locked = false
+    }
+
+    /** Restores editable image settings after the bitmap has been loaded. */
+    fun applyPictureState(restored: PictureState) {
+        if (bitmap == null) return
+        picture = restored
+        locked = false
+        restoreOffsetOnPlacement = true
     }
 
     /** Applies an edit to the picture. Geometry edits are ignored while locked. */
@@ -248,7 +257,8 @@ class ArController(
             try {
                 anchor = plane.createAnchor(Pose(floatArrayOf(point.tx(), point.ty(), point.tz()), rotation))
                 anchorPlane = plane
-                picture = picture.copy(offsetX = 0f, offsetY = 0f)
+                if (!restoreOffsetOnPlacement) picture = picture.copy(offsetX = 0f, offsetY = 0f)
+                restoreOffsetOnPlacement = false
                 return
             } catch (e: NotTrackingException) {
                 Log.w(TAG, "placement failed", e)

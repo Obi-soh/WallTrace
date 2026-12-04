@@ -29,6 +29,8 @@ import com.walltrace.app.ar.Stage
 import com.walltrace.app.ar.UiState
 import com.walltrace.app.core.PictureState
 import com.walltrace.app.core.parseNumber
+import java.io.File
+import java.io.FileOutputStream
 import java.util.Locale
 import kotlin.math.max
 
@@ -39,6 +41,7 @@ class MainActivity : Activity() {
     private var installRequested = false
     private var permissionRequested = false
     private var state: UiState? = null
+    private val projectPrefs by lazy { getSharedPreferences(PROJECT_PREFS, MODE_PRIVATE) }
 
     private fun <T : View> view(id: Int): T = findViewById(id)
 
@@ -76,6 +79,7 @@ class MainActivity : Activity() {
             ),
         )
         bindControls()
+        updateProjectButtons()
     }
 
     private fun onGl(action: ArController.() -> Unit) = glView.queueEvent { ar.action() }
@@ -129,6 +133,8 @@ class MainActivity : Activity() {
         }
         click(R.id.reset) { onGl { reset() } }
         click(R.id.remove) { onGl { removeFromWall() } }
+        click(R.id.save_project) { saveProject() }
+        click(R.id.load_project) { loadProject() }
     }
 
     private fun applySize() {
@@ -195,6 +201,7 @@ class MainActivity : Activity() {
         for (id in GEOMETRY_CONTROLS) view<View>(id).isEnabled = canEdit
         for (id in listOf(R.id.opacity, R.id.grid, R.id.grid_cell)) view<View>(id).isEnabled = s.hasImage
         view<View>(R.id.remove).isEnabled = s.placed && !s.locked
+        updateProjectButtons()
 
         view<SeekBar>(R.id.opacity).progress = (s.picture.opacity * 100).toInt()
         view<Button>(R.id.grid_cell).text = getString(R.string.grid_cell, (s.picture.gridCell * 100).toInt())
@@ -240,12 +247,90 @@ class MainActivity : Activity() {
                 // GL upload needs an 8-bit bitmap; wide-gamut photos can decode as 16-bit.
                 val rgba = if (bitmap.config == Bitmap.Config.ARGB_8888) bitmap
                 else bitmap.copy(Bitmap.Config.ARGB_8888, false)
+                FileOutputStream(File(filesDir, PROJECT_IMAGE)).use { out ->
+                    rgba.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
                 onGl { setImage(rgba) }
+                runOnUiThread { updateProjectButtons() }
             } catch (e: Exception) {
                 Log.e("WallTrace", "image load failed", e)
                 runOnUiThread { toast(R.string.image_failed) }
             }
         }.start()
+    }
+
+    private fun saveProject() {
+        val current = state ?: return
+        if (!current.hasImage) {
+            toast(R.string.need_image)
+            return
+        }
+        Thread {
+            try {
+                val image = File(filesDir, PROJECT_IMAGE)
+                if (!image.exists()) {
+                    runOnUiThread { toast(R.string.save_failed) }
+                    return@Thread
+                }
+                val p = current.picture
+                projectPrefs.edit()
+                    .putFloat("width", p.width)
+                    .putFloat("height", p.height)
+                    .putFloat("offsetX", p.offsetX)
+                    .putFloat("offsetY", p.offsetY)
+                    .putFloat("roll", p.rollDegrees)
+                    .putBoolean("flipH", p.flipH)
+                    .putBoolean("flipV", p.flipV)
+                    .putFloat("opacity", p.opacity)
+                    .putBoolean("gridVisible", p.gridVisible)
+                    .putFloat("gridCell", p.gridCell)
+                    .putBoolean("hasProject", true)
+                    .apply()
+                runOnUiThread { toast(R.string.project_saved); updateProjectButtons() }
+            } catch (e: Exception) {
+                Log.e("WallTrace", "project save failed", e)
+                runOnUiThread { toast(R.string.save_failed) }
+            }
+        }.start()
+    }
+
+    private fun loadProject() {
+        if (!projectPrefs.getBoolean("hasProject", false)) {
+            toast(R.string.no_saved_project)
+            return
+        }
+        val image = File(filesDir, PROJECT_IMAGE)
+        val bitmap = loadBitmap(image)
+        if (bitmap == null) {
+            toast(R.string.load_failed)
+            return
+        }
+        val restored = PictureState(
+            width = projectPrefs.getFloat("width", 1f),
+            height = projectPrefs.getFloat("height", 1f),
+            offsetX = projectPrefs.getFloat("offsetX", 0f),
+            offsetY = projectPrefs.getFloat("offsetY", 0f),
+            rollDegrees = projectPrefs.getFloat("roll", 0f),
+            flipH = projectPrefs.getBoolean("flipH", false),
+            flipV = projectPrefs.getBoolean("flipV", false),
+            opacity = projectPrefs.getFloat("opacity", 0.6f),
+            gridVisible = projectPrefs.getBoolean("gridVisible", false),
+            gridCell = projectPrefs.getFloat("gridCell", 0.1f),
+        )
+        onGl {
+            setImage(bitmap)
+            applyPictureState(restored)
+        }
+        toast(R.string.project_loaded)
+    }
+
+    private fun loadBitmap(file: File): Bitmap? = if (!file.exists()) null
+    else ImageDecoder.decodeBitmap(ImageDecoder.createSource(file))
+
+    private fun updateProjectButtons() {
+        if (!::glView.isInitialized) return
+        view<View>(R.id.save_project).isEnabled = state?.hasImage == true || File(filesDir, PROJECT_IMAGE).exists()
+        view<View>(R.id.load_project).isEnabled = projectPrefs.getBoolean("hasProject", false) && File(filesDir, PROJECT_IMAGE).exists()
     }
 
     override fun onResume() {
@@ -311,6 +396,8 @@ class MainActivity : Activity() {
         const val REQUEST_IMAGE = 1
         const val REQUEST_CAMERA = 2
         const val STEP = 0.01f
+        const val PROJECT_PREFS = "walltrace_project"
+        const val PROJECT_IMAGE = "walltrace_project.png"
         val GRID_CELLS = listOf(0.05f, 0.1f, 0.2f, 0.5f)
         val GEOMETRY_CONTROLS = listOf(
             R.id.width_cm, R.id.height_cm, R.id.keep_aspect, R.id.apply_size,
