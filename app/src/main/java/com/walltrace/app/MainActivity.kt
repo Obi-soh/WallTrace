@@ -20,7 +20,6 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import android.view.TextureView
-import com.google.ar.core.ArCoreApk
 import com.google.ar.core.Config
 import com.google.ar.core.Session
 import com.google.ar.core.TrackingFailureReason
@@ -40,7 +39,6 @@ class MainActivity : Activity() {
     private lateinit var glView: GLSurfaceView
     private lateinit var ar: ArController
     private var session: Session? = null
-    private var installRequested = false
     private var permissionRequested = false
     private var state: UiState? = null
     private var fallbackEnabled = false
@@ -480,22 +478,14 @@ class MainActivity : Activity() {
         }
         try {
             if (session == null) {
-                val availability = ArCoreApk.getInstance().checkAvailability(this)
-                if (availability == ArCoreApk.Availability.UNSUPPORTED_DEVICE_NOT_CAPABLE) {
-                    activateFallback()
-                    return
-                }
-                if (ArCoreApk.getInstance().requestInstall(this, !installRequested) ==
-                    ArCoreApk.InstallStatus.INSTALL_REQUESTED
-                ) {
-                    installRequested = true
-                    return
-                }
                 session = Session(this).also { s ->
                     val config = Config(s)
                     config.planeFindingMode = Config.PlaneFindingMode.VERTICAL
                     config.focusMode = Config.FocusMode.AUTO
-                    config.lightEstimationMode = Config.LightEstimationMode.DISABLED
+                    config.lightEstimationMode = Config.LightEstimationMode.AMBIENT_INTENSITY
+                    if (s.isDepthModeSupported(Config.DepthMode.AUTOMATIC)) {
+                        config.depthMode = Config.DepthMode.AUTOMATIC
+                    }
                     s.configure(config)
                 }
             }
