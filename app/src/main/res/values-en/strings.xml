@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WallTrace</string>
+    <string name="pick">Image</string>
+    <string name="place">Place</string>
+    <string name="lock">LOCK</string>
+    <string name="unlock">Unlock</string>
+    <string name="tools">Tools</string>
+    <string name="opacity">Opacity</string>
+    <string name="width_cm">Width (cm)</string>
+    <string name="height_cm">Height (cm)</string>
+    <string name="keep_aspect">Keep aspect</string>
+    <string name="apply">Apply size</string>
+    <string name="invalid_size">Enter a size between 1 and 2000 cm</string>
+    <string name="orientation">Portrait / Landscape</string>
+    <string name="flip_h">Flip horizontal</string>
+    <string name="flip_v">Flip vertical</string>
+    <string name="grid">Grid</string>
+    <string name="grid_cell">Cell %1$d cm</string>
+    <string name="reset">Reset</string>
+    <string name="remove">Re-place</string>
+    <string name="initializing">Move the phone slowly to start tracking</string>
+    <string name="need_image">Pick an image from the gallery</string>
+    <string name="searching_wall">Point at the wall and move slowly sideways</string>
+    <string name="ready_to_place">Tap the wall inside the green outline to place</string>
+    <string name="adjusting">Drag to move, pinch and twist to adjust, then LOCK</string>
+    <string name="locked">Locked to the wall</string>
+    <string name="anchor_paused">Position temporarily lost: look back at the spot</string>
+    <string name="anchor_lost">This anchor was lost. Unlock if needed, then Re-place</string>
+    <string name="details">%1$s × %2$s cm · %3$.1f m away</string>
+    <string name="fail_light">Not enough light</string>
+    <string name="fail_motion">Move more slowly</string>
+    <string name="fail_features">Surface too plain: add tape marks or aim at detail</string>
+    <string name="no_wall_here">No detected wall at this point</string>
+    <string name="lock_failed">Could not lock; wait for tracking</string>
+    <string name="camera_unavailable">Camera unavailable; reopen the app</string>
+    <string name="need_camera">Camera permission is required. Enable it in app settings</string>
+    <string name="arcore_unavailable">ARCore is not available on this device</string>
+    <string name="image_failed">Could not open the image</string>
+</resources>

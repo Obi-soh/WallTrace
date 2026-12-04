@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<android.opengl.GLSurfaceView
+    android:id="@+id/surface"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"/>
+
+<LinearLayout
+    android:id="@+id/overlay"
+    android:focusableInTouchMode="true"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+<TextView
+    android:id="@+id/status"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#99000000"
+    android:gravity="center"
+    android:padding="12dp"
+    android:textColor="#FFFFFF"
+    android:textSize="16sp"
+    android:text="@string/initializing"/>
+
+<View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+
+<ScrollView
+    android:id="@+id/panel"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1.2"
+    android:background="#CC111418"
+    android:visibility="gone">
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="12dp">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/opacity"/>
+<SeekBar android:id="@+id/opacity" android:layout_width="match_parent" android:layout_height="48dp" android:max="100" android:progress="60" android:enabled="false"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/width_cm"/>
+    <EditText android:id="@+id/width_cm" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:hint="@string/width_cm" android:inputType="numberDecimal" android:imeOptions="flagNoExtractUi" android:enabled="false"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/height_cm"/>
+    <EditText android:id="@+id/height_cm" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:hint="@string/height_cm" android:inputType="numberDecimal" android:imeOptions="flagNoExtractUi" android:enabled="false"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" >
+    <CheckBox android:id="@+id/keep_aspect" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:checked="true" android:enabled="false" android:text="@string/keep_aspect"/>
+    <Button android:id="@+id/apply_size" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="@string/apply" android:enabled="false" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layoutDirection="ltr">
+    <Button android:id="@+id/move_left" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="←" android:enabled="false" />
+    <Button android:id="@+id/move_up" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="↑" android:enabled="false" />
+    <Button android:id="@+id/move_down" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="↓" android:enabled="false" />
+    <Button android:id="@+id/move_right" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="→" android:enabled="false" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" >
+    <Button android:id="@+id/rotate_ccw" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="↺ 1°" android:enabled="false" />
+    <Button android:id="@+id/rotate_cw" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="↻ 1°" android:enabled="false" />
+    <Button android:id="@+id/orientation" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="@string/orientation" android:enabled="false" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" >
+    <Button android:id="@+id/flip_h" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="@string/flip_h" android:enabled="false" />
+    <Button android:id="@+id/flip_v" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="@string/flip_v" android:enabled="false" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" >
+    <Button android:id="@+id/grid" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="@string/grid" android:enabled="false" />
+    <Button android:id="@+id/grid_cell" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="@string/grid" android:enabled="false" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" >
+    <Button android:id="@+id/reset" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="@string/reset" android:enabled="false" />
+    <Button android:id="@+id/remove" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="@string/remove" android:enabled="false" />
+</LinearLayout>
+</LinearLayout>
+</ScrollView>
+
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:background="#CC111418" android:padding="4dp">
+    <Button android:id="@+id/pick" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="@string/pick" />
+    <Button android:id="@+id/place" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="@string/place" android:enabled="false" />
+    <Button android:id="@+id/lock" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="@string/lock" android:enabled="false" />
+    <Button android:id="@+id/tools" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="@string/tools" />
+</LinearLayout>
+</LinearLayout>
+</FrameLayout>

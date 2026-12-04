@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WallTrace</string>
+    <string name="pick">صورة</string>
+    <string name="place">ضع هنا</string>
+    <string name="lock">تثبيت</string>
+    <string name="unlock">فك التثبيت</string>
+    <string name="tools">الأدوات</string>
+    <string name="opacity">الشفافية</string>
+    <string name="width_cm">العرض (سم)</string>
+    <string name="height_cm">الارتفاع (سم)</string>
+    <string name="keep_aspect">الحفاظ على النسبة</string>
+    <string name="apply">تطبيق المقاس</string>
+    <string name="invalid_size">أدخل مقاساً بين 1 و2000 سم</string>
+    <string name="orientation">طولي / عرضي</string>
+    <string name="flip_h">قلب أفقي</string>
+    <string name="flip_v">قلب عمودي</string>
+    <string name="grid">الشبكة</string>
+    <string name="grid_cell">المربع %1$d سم</string>
+    <string name="reset">إعادة ضبط</string>
+    <string name="remove">نقل لمكان آخر</string>
+    <string name="initializing">حرّك الهاتف ببطء لبدء التتبع</string>
+    <string name="need_image">اختر صورة من المعرض</string>
+    <string name="searching_wall">وجّه الكاميرا إلى الجدار وتحرّك جانبياً ببطء</string>
+    <string name="ready_to_place">المس الجدار داخل الإطار الأخضر لوضع الصورة</string>
+    <string name="adjusting">اسحب للتحريك، وبإصبعين للتكبير والتدوير، ثم اضغط تثبيت</string>
+    <string name="locked">الصورة مثبتة على الجدار</string>
+    <string name="anchor_paused">فُقد موضع الصورة مؤقتاً: وجّه الكاميرا إلى مكانها</string>
+    <string name="anchor_lost">انتهى تتبع هذا الموضع. فك التثبيت إن لزم ثم اضغط نقل لمكان آخر</string>
+    <string name="details">%1$s × %2$s سم · البعد %3$.1f م</string>
+    <string name="fail_light">الإضاءة ضعيفة</string>
+    <string name="fail_motion">حرّك الهاتف بشكل أبطأ</string>
+    <string name="fail_features">الجدار أملس جداً: أضف علامات بشريط لاصق أو وجّه نحو منطقة فيها تفاصيل</string>
+    <string name="no_wall_here">لا يوجد جدار مكتشف عند هذه النقطة</string>
+    <string name="lock_failed">تعذر التثبيت، انتظر عودة التتبع</string>
+    <string name="camera_unavailable">الكاميرا غير متاحة، أعد فتح التطبيق</string>
+    <string name="need_camera">يلزم إذن الكاميرا. فعّله من إعدادات التطبيق</string>
+    <string name="arcore_unavailable">خدمات ARCore غير متاحة على هذا الجهاز</string>
+    <string name="image_failed">تعذر فتح الصورة</string>
+</resources>
